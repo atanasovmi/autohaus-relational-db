@@ -1,4 +1,3 @@
-
 CREATE DATABASE IF NOT EXISTS Autohaus;
 USE Autohaus;
 
@@ -23,11 +22,13 @@ CREATE TABLE Angestellter (
 CREATE TABLE Kampagne (
     KampagnenNr INT AUTO_INCREMENT PRIMARY KEY,
     Bezeichnung VARCHAR(100) NOT NULL,
-    BudgetCHF DECIMAL(10,2) UNSIGNED NOT NULL,
+    BudgetCHF DECIMAL(10,2) NOT NULL CHECK (BudgetCHF >= 0),
     Startdatum DATE NOT NULL,
     Enddatum DATE NOT NULL,
     FK_PersNr INT NOT NULL,
-    FOREIGN KEY (FK_PersNr) REFERENCES Angestellter(PersNr)
+    FOREIGN KEY (FK_PersNr) REFERENCES Angestellter(PersNr),
+    CONSTRAINT chk_kampagne_datum
+    CHECK (Enddatum >= Startdatum)
 );
 
 -- 4. Bewirbt (M:N Beziehung)
@@ -78,21 +79,23 @@ CREATE TABLE Kunde (
 CREATE TABLE Bestandsfall (
     FallNr INT AUTO_INCREMENT PRIMARY KEY,
     EingegangenAm DATETIME NOT NULL,
-    EinkaufspreisCHF DECIMAL(10,2) UNSIGNED NOT NULL,
-    AngebotspreisCHF DECIMAL(10,2) UNSIGNED NOT NULL,
+    EinkaufspreisCHF DECIMAL(10,2) NOT NULL CHECK (EinkaufspreisCHF >= 0),
+    AngebotspreisCHF DECIMAL(10,2) NOT NULL CHECK (AngebotspreisCHF >= 0),
     FK_FIN VARCHAR(17) NOT NULL,
     FK_LieferantenNr INT,
     FK_KundenNr INT,
     FOREIGN KEY (FK_FIN) REFERENCES Fahrzeug(FIN),
     FOREIGN KEY (FK_LieferantenNr) REFERENCES Lieferant(LieferantenNr),
-    FOREIGN KEY (FK_KundenNr) REFERENCES Kunde(KundenNr)
+    FOREIGN KEY (FK_KundenNr) REFERENCES Kunde(KundenNr),
+    CONSTRAINT chk_herkunft_xor
+    CHECK ((FK_LieferantenNr IS NULL) <> (FK_KundenNr IS NULL))
 );
 
 -- 9. Zustandsbericht (Schwache Entität)
 CREATE TABLE Zustandsbericht (
     FK_FallNr INT NOT NULL,
     BerichtNr INT UNSIGNED NOT NULL,
-    GeprüftAm DATETIME NOT NULL,
+    GeprueftAm DATETIME NOT NULL,
     Ergebnis ENUM('ohne Beanstandung', 'Mängel festgestellt') NOT NULL,
     Befund TEXT NOT NULL,
     FK_PersNr INT NOT NULL,
@@ -113,19 +116,21 @@ CREATE TABLE Probefahrt (
     FK_PersNr INT NOT NULL,
     FOREIGN KEY (FK_FallNr) REFERENCES Bestandsfall(FallNr),
     FOREIGN KEY (FK_KundenNr) REFERENCES Kunde(KundenNr),
-    FOREIGN KEY (FK_PersNr) REFERENCES Angestellter(PersNr)
+    FOREIGN KEY (FK_PersNr) REFERENCES Angestellter(PersNr),
+    CONSTRAINT chk_km CHECK (KmEnde >= KmStart),
+    CONSTRAINT chk_zeit CHECK (EndeAm > StartAm)
 );
 
 -- 11. Kaufvertrag
 CREATE TABLE Kaufvertrag (
     VertragsNr INT AUTO_INCREMENT PRIMARY KEY,
     AbgeschlossenAm DATETIME NOT NULL,
-    FahrzeugpreisCHF DECIMAL(10,2) UNSIGNED NOT NULL,
+    FahrzeugpreisCHF DECIMAL(10,2) NOT NULL CHECK (FahrzeugpreisCHF >= 0),
     Zahlungsart VARCHAR(50) NOT NULL,
-    FK_FallNr INT NOT NULL,
+    FK_FallNr INT NOT NULL UNIQUE,
     FK_KundenNr INT NOT NULL,
     FK_PersNr INT NOT NULL,
-    FOREIGN KEY (FK_FallNr) REFERENCES Bestandsfall(FallNr),
+    FOREIGN KEY (FK_FallNr) REFERENCES Bestandsfall(FallNr) ON DELETE CASCADE,
     FOREIGN KEY (FK_KundenNr) REFERENCES Kunde(KundenNr),
     FOREIGN KEY (FK_PersNr) REFERENCES Angestellter(PersNr)
 );
