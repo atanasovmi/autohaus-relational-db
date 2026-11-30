@@ -67,7 +67,7 @@ CREATE TABLE Lieferant (
 CREATE TABLE Kunde (
     KundenNr INT AUTO_INCREMENT PRIMARY KEY,
     Bezeichnung VARCHAR(100) NOT NULL,
-    EMail VARCHAR(100) NOT NULL,
+    EMail VARCHAR(100) NOT NULL, -- wollen wirs auf unique setzen oder möchten wirs erlauben
     Telefonnummer VARCHAR(20) NULL,
     Strasse VARCHAR(100) NOT NULL,
     Hausnummer VARCHAR(10) NOT NULL,
