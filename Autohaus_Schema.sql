@@ -187,24 +187,20 @@ CREATE INDEX idx_kaufvertrag_datum ON Kaufvertrag(AbgeschlossenAm);
 CREATE INDEX idx_kampagne_zeitraum ON Kampagne(Startdatum, Enddatum);
 
 -- ============================================================================
--- Trigger (Kapitel 9): Kaufvertrag darf nicht vor Eingang des Fahrzeugs liegen
--- (Braucht einen Trigger, da EingegangenAm in einer anderen Tabelle steht.)
+-- Trigger (Kapitel 9): Kilometerstand im Fahrzeug nach Probefahrt nachführen
+-- Sobald eine Probefahrt eingetragen wird, zieht die Datenbank den Tachostand
+-- beim zugehörigen Fahrzeug automatisch nach (sofern KmEnde höher ist).
 -- ============================================================================
 DELIMITER //
-CREATE TRIGGER trg_kaufvertrag_datum
-BEFORE INSERT ON Kaufvertrag
+CREATE TRIGGER trg_probefahrt_kilometer
+AFTER INSERT ON Probefahrt
 FOR EACH ROW
 BEGIN
-    DECLARE v_eingang DATETIME;
-
-    SELECT EingegangenAm INTO v_eingang
-    FROM Bestandsfall
-    WHERE FallNr = NEW.FK_FallNr;
-
-    IF NEW.AbgeschlossenAm < v_eingang THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Kaufvertrag kann nicht vor dem Eingangsdatum des Bestandsfalls liegen.';
-    END IF;
+    UPDATE Fahrzeug f
+    JOIN Bestandsfall b ON b.FK_FIN = f.FIN
+    SET f.Kilometerstand = NEW.KmEnde
+    WHERE b.FallNr = NEW.FK_FallNr
+      AND NEW.KmEnde > f.Kilometerstand;
 END //
 DELIMITER ;
 
