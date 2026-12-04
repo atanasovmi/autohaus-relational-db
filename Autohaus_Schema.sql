@@ -21,24 +21,24 @@ USE Autohaus;
 -- 1. Fahrzeugmodell
 CREATE TABLE Fahrzeugmodell (
     ModellNr INT AUTO_INCREMENT PRIMARY KEY,
-    Marke CHAR(50) NOT NULL,
-    Bezeichnung CHAR(100) NOT NULL,
-    Fahrzeugklasse CHAR(50) NOT NULL
+    Marke VARCHAR(50) NOT NULL,
+    Bezeichnung VARCHAR(100) NOT NULL,
+    Fahrzeugklasse VARCHAR(50) NOT NULL
 );
 
 -- 2. Angestellter
 CREATE TABLE Angestellter (
     PersNr INT AUTO_INCREMENT PRIMARY KEY,
-    Vorname CHAR(50) NOT NULL,
-    Nachname CHAR(50) NOT NULL,
+    Vorname VARCHAR(50) NOT NULL,
+    Nachname VARCHAR(50) NOT NULL,
     Eintrittsdatum DATE NOT NULL,
-    Telefonnummer CHAR(20)
+    Telefonnummer VARCHAR(20)
 );
 
 -- 3. Kampagne
 CREATE TABLE Kampagne (
     KampagnenNr INT AUTO_INCREMENT PRIMARY KEY,
-    Bezeichnung CHAR(100) NOT NULL,
+    Bezeichnung VARCHAR(100) NOT NULL,
     BudgetCHF DECIMAL(10,2) NOT NULL CHECK (BudgetCHF >= 0),
     Startdatum DATE NOT NULL,
     Enddatum DATE NOT NULL,
@@ -66,13 +66,13 @@ CREATE TABLE Fahrzeug (
     FIN CHAR(17) PRIMARY KEY,
     Baujahr YEAR NOT NULL,
     Kilometerstand INT UNSIGNED NOT NULL,
-    Treibstoffart CHAR(30) NOT NULL,
+    Treibstoffart VARCHAR(30) NOT NULL,
     LeistungKW INT UNSIGNED NOT NULL,
-    Getriebeart CHAR(30) NOT NULL,
+    Getriebeart VARCHAR(30) NOT NULL,
     FK_ModellNr INT NOT NULL,
     FOREIGN KEY (FK_ModellNr) REFERENCES Fahrzeugmodell(ModellNr)
         ON DELETE RESTRICT ON UPDATE RESTRICT,
-    CONSTRAINT chk_fahrzeug_fin CHECK (CHAR_LENGTH(FIN) = 17)
+    CONSTRAINT chk_fahrzeug_fin CHECK (VARCHAR_LENGTH(FIN) = 17)
 );
 
 -- 6. Lieferant
@@ -80,24 +80,24 @@ CREATE TABLE Fahrzeug (
 -- da sich PLZ/Ort kaum ändern und bei internationalen Adressen keine feste 1:1-Regel gilt (Kap. 3, Folien 43 & 45).
 CREATE TABLE Lieferant (
     LieferantenNr INT AUTO_INCREMENT PRIMARY KEY,
-    Firmenname CHAR(100) NOT NULL,
-    Strasse CHAR(100) NOT NULL,
-    Hausnummer CHAR(10) NOT NULL,
-    PLZ CHAR(10) NOT NULL,
-    Ort CHAR(50) NOT NULL,
-    Telefonnummer CHAR(20) NULL
+    Firmenname VARCHAR(100) NOT NULL,
+    Strasse VARCHAR(100) NOT NULL,
+    Hausnummer VARCHAR(10) NOT NULL,
+    PLZ VARCHAR(10) NOT NULL,
+    Ort VARCHAR(50) NOT NULL,
+    Telefonnummer VARCHAR(20) NULL
 );
 
 -- 7. Kunde
 CREATE TABLE Kunde (
     KundenNr INT AUTO_INCREMENT PRIMARY KEY,
-    Bezeichnung CHAR(100) NOT NULL,
-    EMail CHAR(100) NOT NULL, -- wollen wirs auf unique setzen oder möchten wirs erlauben
-    Telefonnummer CHAR(20) NULL,
-    Strasse CHAR(100) NOT NULL,
-    Hausnummer CHAR(10) NOT NULL,
-    PLZ CHAR(10) NOT NULL,
-    Ort CHAR(50) NOT NULL
+    Bezeichnung VARCHAR(100) NOT NULL,
+    EMail VARCHAR(100) NOT NULL, -- wollen wirs auf unique setzen oder möchten wirs erlauben
+    Telefonnummer VARCHAR(20) NULL,
+    Strasse VARCHAR(100) NOT NULL,
+    Hausnummer VARCHAR(10) NOT NULL,
+    PLZ VARCHAR(10) NOT NULL,
+    Ort VARCHAR(50) NOT NULL
 );
 
 -- 8. Bestandsfall
@@ -108,7 +108,7 @@ CREATE TABLE Bestandsfall (
     EingegangenAm DATETIME NOT NULL,
     EinkaufspreisCHF DECIMAL(10,2) NOT NULL CHECK (EinkaufspreisCHF >= 0),
     AngebotspreisCHF DECIMAL(10,2) NOT NULL CHECK (AngebotspreisCHF >= 0),
-    FK_FIN CHAR(17) NOT NULL,
+    FK_FIN VARCHAR(17) NOT NULL,
     FK_LieferantenNr INT,
     FK_KundenNr INT,
     FOREIGN KEY (FK_FIN) REFERENCES Fahrzeug(FIN),
@@ -160,7 +160,7 @@ CREATE TABLE Kaufvertrag (
     VertragsNr INT AUTO_INCREMENT PRIMARY KEY,
     AbgeschlossenAm DATETIME NOT NULL,
     FahrzeugpreisCHF DECIMAL(10,2) NOT NULL CHECK (FahrzeugpreisCHF >= 0),
-    Zahlungsart CHAR(50) NOT NULL,
+    Zahlungsart VARCHAR(50) NOT NULL,
     FK_FallNr INT NOT NULL UNIQUE,
     FK_KundenNr INT NOT NULL,
     FK_PersNr INT NOT NULL,
