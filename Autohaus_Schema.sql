@@ -32,14 +32,14 @@ CREATE TABLE Angestellter (
     Vorname VARCHAR(50) NOT NULL,
     Nachname VARCHAR(50) NOT NULL,
     Eintrittsdatum DATE NOT NULL,
-    Telefonnummer VARCHAR(20)
+    Telefonnummer VARCHAR(20) NULL
 );
 
 -- 3. Kampagne
 CREATE TABLE Kampagne (
     KampagnenNr INT AUTO_INCREMENT PRIMARY KEY,
     Bezeichnung VARCHAR(100) NOT NULL,
-    BudgetCHF DECIMAL(10,2) NOT NULL CHECK (BudgetCHF >= 0),
+    BudgetCHF DECIMAL(10,2) NOT NULL,
     Startdatum DATE NOT NULL,
     Enddatum DATE NOT NULL,
     FK_PersNr INT NOT NULL,
@@ -72,7 +72,7 @@ CREATE TABLE Fahrzeug (
     FK_ModellNr INT NOT NULL,
     FOREIGN KEY (FK_ModellNr) REFERENCES Fahrzeugmodell(ModellNr)
         ON DELETE RESTRICT ON UPDATE RESTRICT,
-    CONSTRAINT chk_fahrzeug_fin CHECK (VARCHAR_LENGTH(FIN) = 17)
+    CONSTRAINT chk_fahrzeug_fin CHECK (CHAR_LENGTH(FIN) = 17)
 );
 
 -- 6. Lieferant
@@ -92,7 +92,7 @@ CREATE TABLE Lieferant (
 CREATE TABLE Kunde (
     KundenNr INT AUTO_INCREMENT PRIMARY KEY,
     Bezeichnung VARCHAR(100) NOT NULL,
-    EMail VARCHAR(100) NOT NULL, -- wollen wirs auf unique setzen oder möchten wirs erlauben
+    EMail VARCHAR(100) NOT NULL, -- bewusst nicht UNIQUE (z.B. gemeinsame Familien- oder info@-Firmenmail)
     Telefonnummer VARCHAR(20) NULL,
     Strasse VARCHAR(100) NOT NULL,
     Hausnummer VARCHAR(10) NOT NULL,
@@ -106,16 +106,20 @@ CREATE TABLE Kunde (
 CREATE TABLE Bestandsfall (
     FallNr INT AUTO_INCREMENT PRIMARY KEY,
     EingegangenAm DATETIME NOT NULL,
-    EinkaufspreisCHF DECIMAL(10,2) NOT NULL CHECK (EinkaufspreisCHF >= 0),
-    AngebotspreisCHF DECIMAL(10,2) NOT NULL CHECK (AngebotspreisCHF >= 0),
-    FK_FIN VARCHAR(17) NOT NULL,
-    FK_LieferantenNr INT,
-    FK_KundenNr INT,
-    FOREIGN KEY (FK_FIN) REFERENCES Fahrzeug(FIN),
-    FOREIGN KEY (FK_LieferantenNr) REFERENCES Lieferant(LieferantenNr),
-    FOREIGN KEY (FK_KundenNr) REFERENCES Kunde(KundenNr),
-    CONSTRAINT chk_herkunft_xor
-    CHECK ((FK_LieferantenNr IS NULL) <> (FK_KundenNr IS NULL))
+    EinkaufspreisCHF DECIMAL(10,2) NOT NULL,
+    AngebotspreisCHF DECIMAL(10,2) NOT NULL,
+    FK_FIN CHAR(17) NOT NULL,
+    FK_LieferantenNr INT NULL,
+    FK_KundenNr INT NULL,
+    FOREIGN KEY (FK_FIN) REFERENCES Fahrzeug(FIN)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY (FK_LieferantenNr) REFERENCES Lieferant(LieferantenNr)
+        ON DELETE RESTRICT ON UPDATE RESTRICT,
+    FOREIGN KEY (FK_KundenNr) REFERENCES Kunde(KundenNr)
+        ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT chk_einkaufspreis CHECK (EinkaufspreisCHF >= 0),
+    CONSTRAINT chk_angebotspreis CHECK (AngebotspreisCHF >= 0),
+    CONSTRAINT chk_herkunft_xor CHECK ((FK_LieferantenNr IS NULL) <> (FK_KundenNr IS NULL))
 );
 
 -- 9. Zustandsbericht (Schwache Entität)
@@ -159,9 +163,9 @@ CREATE TABLE Probefahrt (
 CREATE TABLE Kaufvertrag (
     VertragsNr INT AUTO_INCREMENT PRIMARY KEY,
     AbgeschlossenAm DATETIME NOT NULL,
-    FahrzeugpreisCHF DECIMAL(10,2) NOT NULL CHECK (FahrzeugpreisCHF >= 0),
+    FahrzeugpreisCHF DECIMAL(10,2) NOT NULL,
     Zahlungsart VARCHAR(50) NOT NULL,
-    FK_FallNr INT NOT NULL UNIQUE,
+    FK_FallNr INT NOT NULL,
     FK_KundenNr INT NOT NULL,
     FK_PersNr INT NOT NULL,
     FOREIGN KEY (FK_FallNr) REFERENCES Bestandsfall(FallNr)
