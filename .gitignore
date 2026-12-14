@@ -1,0 +1,27 @@
+# OS files
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# IDE / Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary & Logs
+*.tmp
+*.temp
+*.log
+*.bak
+.env
+.env.local
+
+# Python / Node local tooling
+__pycache__/
+*.py[cod]
+node_modules/

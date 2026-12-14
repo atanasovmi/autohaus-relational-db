@@ -2,16 +2,19 @@
 -- Autohaus Datenbank - SQL DDL Schema
 -- Modul Datenbanktechnologien (HS26) - Gruppe 9
 -- ============================================================================
--- Kurzer Hinweis für die Gruppe zu den Anpassungen:
--- 1) DECIMAL(10,2) UNSIGNED entfernt -> ersetzt durch DECIMAL(10,2) NOT NULL
---    mit benannten CHECK-Constraints (>= 0). Grund: UNSIGNED ist bei DECIMAL
---    seit MySQL 8.0.17 veraltet (Warning 1681).
--- 2) DROP DATABASE IF EXISTS oben ergänzt, damit wir das Skript beim Testen
---    jederzeit sauber neu ausführen können (im Echtbetrieb würde man das weglassen).
--- 3) ON DELETE / ON UPDATE bei allen Foreign Keys bewusst gesetzt (RESTRICT bei
---    Belegen/Stammdaten, CASCADE nur bei Bewirbt und der schwachen Entität Zustandsbericht).
--- 4) Unten ergänzt: 4 gezielte Indizes (Kap. 7), 1 Trigger (Bestnote-Kriterium)
---    und 1 View inkl. auskommentiertem Rechte-Beispiel (Kap. 10).
+-- Reihenfolge: zuerst dieses Skript, dann Autohaus_Testdaten.sql,
+-- danach Autohaus_Abfragen.sql ausführen.
+--
+-- Hinweise zum Aufbau:
+-- 1) Geldbeträge sind DECIMAL(10,2) NOT NULL mit benannten CHECK-Constraints
+--    (>= 0). UNSIGNED ist bei DECIMAL seit MySQL 8.0.17 veraltet (Warning 1681).
+-- 2) DROP DATABASE IF EXISTS steht oben, damit sich das Skript beim Testen
+--    jederzeit neu ausführen lässt (im Betrieb würde man das weglassen).
+-- 3) ON DELETE / ON UPDATE ist bei allen Foreign Keys festgelegt (RESTRICT bei
+--    Belegen/Stammdaten, CASCADE nur bei Bewirbt und der schwachen Entität
+--    Zustandsbericht).
+-- 4) Am Schluss folgen 4 Sekundärindizes (Kap. 7), 1 Trigger (Kap. 9) und
+--    1 View inkl. auskommentiertem Rechte-Beispiel (Kap. 10).
 -- ============================================================================
 
 DROP DATABASE IF EXISTS Autohaus;

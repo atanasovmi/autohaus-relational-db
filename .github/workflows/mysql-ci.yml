@@ -1,0 +1,77 @@
+name: MySQL 8.0 CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  mysql-verify:
+    name: Schema, Testdaten, Abfragen & Konsistenztests
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: Autohaus
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+          --health-start-period=15s
+
+    env:
+      MYSQL_HOST: 127.0.0.1
+      MYSQL_PORT: "3306"
+      MYSQL_USER: root
+      MYSQL_PASSWORD: root
+      MYSQL_DATABASE: Autohaus
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure mysql client is installed and wait for MySQL 8.0
+        run: |
+          if ! command -v mysql >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq mysql-client
+          fi
+          mysql --version
+          export MYSQL_PWD="$MYSQL_PASSWORD"
+          for i in $(seq 1 30); do
+            if mysql -h "$MYSQL_HOST" -P "$MYSQL_PORT" -u "$MYSQL_USER" -e "SELECT 1;" >/dev/null 2>&1; then
+              echo "MySQL 8.0 is ready."
+              break
+            fi
+            if [ "$i" -eq 30 ]; then
+              echo "Timed out waiting for MySQL 8.0." >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          mysql -h "$MYSQL_HOST" -P "$MYSQL_PORT" -u "$MYSQL_USER" -e "SELECT VERSION();"
+
+      - name: Load schema (sql/Autohaus_Schema.sql)
+        run: |
+          export MYSQL_PWD="$MYSQL_PASSWORD"
+          mysql -h "$MYSQL_HOST" -P "$MYSQL_PORT" -u "$MYSQL_USER" --default-character-set=utf8mb4 < sql/Autohaus_Schema.sql
+
+      - name: Load test data (sql/Autohaus_Testdaten.sql)
+        run: |
+          export MYSQL_PWD="$MYSQL_PASSWORD"
+          mysql -h "$MYSQL_HOST" -P "$MYSQL_PORT" -u "$MYSQL_USER" --default-character-set=utf8mb4 < sql/Autohaus_Testdaten.sql
+
+      - name: Run analytics queries (sql/Autohaus_Abfragen.sql)
+        run: |
+          export MYSQL_PWD="$MYSQL_PASSWORD"
+          mysql -h "$MYSQL_HOST" -P "$MYSQL_PORT" -u "$MYSQL_USER" --default-character-set=utf8mb4 --table < sql/Autohaus_Abfragen.sql
+
+      - name: Run consistency & constraint tests (tests/test_konsistenz.sh)
+        run: |
+          bash tests/test_konsistenz.sh
