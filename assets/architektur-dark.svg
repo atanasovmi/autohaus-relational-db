@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="430" viewBox="0 0 1160 430" role="img" aria-label="Abb. I — Domänenarchitektur und Integritätsmechanik">
+  <defs>
+    <marker id="arr-dark" viewBox="0 0 10 8" refX="8.5" refY="4" markerWidth="7" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 0.8 L 9 4 L 0 7.2 L 1.8 4 z" fill="#8B949E"/>
+    </marker>
+    <marker id="arr-br-dark" viewBox="0 0 10 8" refX="8.5" refY="4" markerWidth="7" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 0.8 L 9 4 L 0 7.2 L 1.8 4 z" fill="#C4B494"/>
+    </marker>
+  </defs>
+
+  <rect width="1160" height="430" fill="#0D1117"/>
+
+  <!-- Booktabs framing -->
+  <line x1="0" y1="2" x2="1160" y2="2" stroke="#E6EDF3" stroke-width="2"/>
+  <text x="16" y="34" font-family="Georgia, 'Times New Roman', serif" font-size="20" font-weight="700" fill="#E6EDF3">Abb. I — Domänenarchitektur und Integritätsmechanik</text>
+  <text x="16" y="54" font-family="Georgia, 'Times New Roman', serif" font-size="12.5" font-style="italic" fill="#8B949E">Trennung von Fahrzeug und Bestandsfall, XOR-Herkunft, schwacher Entitätstyp, Trigger-Rückführung und Datenschutz-View</text>
+  <line x1="0" y1="68" x2="1160" y2="68" stroke="#30363D" stroke-width="0.75"/>
+
+  <!-- Trigger orthogonal return trace in clear upper sky lane (y=88) and clear right lane (x=1110) -->
+  <path d="M 1110 196 L 1110 88 L 319 88 L 319 183"
+        fill="none" stroke="#C4B494" stroke-width="1.35" stroke-dasharray="5 3.5"
+        marker-end="url(#arr-br-dark)"/>
+  <rect x="526" y="79" width="332" height="17" fill="#0D1117"/>
+  <text x="692" y="91" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="600" fill="#C4B494">AFTER INSERT → UPDATE Fahrzeug.Kilometerstand</text>
+
+  <!-- 1. Fahrzeugmodell -->
+  <g transform="translate(16, 194)">
+    <rect width="168" height="84" fill="#0D1117" stroke="#30363D" stroke-width="1"/>
+    <text x="12" y="24" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#E6EDF3">Fahrzeugmodell</text>
+    <line x1="12" y1="34" x2="156" y2="34" stroke="#30363D" stroke-width="0.75"/>
+    <text x="12" y="52" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" fill="#E6EDF3">PK ModellNr</text>
+    <text x="12" y="70" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#8B949E">Marke · Fahrzeugklasse</text>
+  </g>
+
+  <!-- Connector 1:N -->
+  <line x1="184" y1="236" x2="216" y2="236" stroke="#8B949E" stroke-width="1.1" marker-end="url(#arr-dark)"/>
+  <text x="200" y="227" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" fill="#8B949E">1:N</text>
+
+  <!-- 2. Fahrzeug -->
+  <g transform="translate(220, 188)">
+    <rect width="198" height="96" fill="#0D1117" stroke="#30363D" stroke-width="1"/>
+    <text x="12" y="24" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#E6EDF3">Fahrzeug</text>
+    <line x1="12" y1="34" x2="186" y2="34" stroke="#30363D" stroke-width="0.75"/>
+    <text x="12" y="51" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" fill="#E6EDF3">PK FIN · CHAR(17)</text>
+    <text x="12" y="68" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="600" fill="#7FA6CC">Kilometerstand</text>
+    <text x="12" y="84" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" fill="#8B949E">ISO 3779 · chk_fahrzeug_fin</text>
+  </g>
+
+  <!-- Connector 1:N -->
+  <line x1="418" y1="236" x2="450" y2="236" stroke="#8B949E" stroke-width="1.1" marker-end="url(#arr-dark)"/>
+  <text x="434" y="227" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" fill="#8B949E">1:N</text>
+
+  <!-- 3. Bestandsfall (Focal Hub) -->
+  <g transform="translate(454, 176)">
+    <rect width="236" height="120" fill="#161B22" stroke="#7FA6CC" stroke-width="1"/>
+    <rect x="0" y="0" width="236" height="3" fill="#7FA6CC"/>
+    <text x="14" y="25" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#E6EDF3">Bestandsfall</text>
+    <line x1="14" y1="35" x2="222" y2="35" stroke="#30363D" stroke-width="0.75"/>
+    <text x="14" y="53" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" fill="#E6EDF3">PK FallNr · FK_FIN (CASCADE)</text>
+    <text x="14" y="72" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10" font-weight="600" fill="#7FA6CC">chk_herkunft_xor:</text>
+    <text x="14" y="88" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#E6EDF3">Lieferant ⊕ Kunde</text>
+    <text x="14" y="106" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" fill="#8B949E">Preise ≥ 0 · EingegangenAm</text>
+  </g>
+
+  <!-- Below Bestandsfall: Herkunft XOR -->
+  <g transform="translate(464, 328)">
+    <rect width="216" height="54" fill="#0D1117" stroke="#30363D" stroke-width="1"/>
+    <text x="108" y="22" text-anchor="middle" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#E6EDF3">Lieferant  ⊕  Kunde</text>
+    <text x="108" y="40" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" fill="#8B949E">Zulieferung / Eintausch · RESTRICT</text>
+  </g>
+  <line x1="572" y1="328" x2="572" y2="300" stroke="#8B949E" stroke-width="1.1" marker-end="url(#arr-dark)"/>
+
+  <!-- Orthogonal Manhattan trunk from Bestandsfall to 3 right branches -->
+  <line x1="690" y1="236" x2="718" y2="236" stroke="#8B949E" stroke-width="1.1"/>
+  <line x1="718" y1="142" x2="718" y2="344" stroke="#8B949E" stroke-width="1.1"/>
+  <line x1="718" y1="142" x2="744" y2="142" stroke="#8B949E" stroke-width="1.1" marker-end="url(#arr-dark)"/>
+  <line x1="718" y1="236" x2="744" y2="236" stroke="#8B949E" stroke-width="1.1" marker-end="url(#arr-dark)"/>
+  <line x1="718" y1="344" x2="744" y2="344" stroke="#8B949E" stroke-width="1.1" marker-end="url(#arr-dark)"/>
+
+  <!-- Branch 1: Zustandsbericht (double hairline weak entity) -->
+  <g transform="translate(748, 102)">
+    <rect width="326" height="80" fill="#0D1117" stroke="#E6EDF3" stroke-width="0.9"/>
+    <rect x="4" y="4" width="318" height="72" fill="none" stroke="#30363D" stroke-width="0.9"/>
+    <text x="16" y="25" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#E6EDF3">Zustandsbericht</text>
+    <text x="310" y="25" text-anchor="end" font-family="Georgia, 'Times New Roman', serif" font-size="10.5" font-style="italic" fill="#8B949E">Schwache Entität</text>
+    <line x1="16" y1="34" x2="310" y2="34" stroke="#30363D" stroke-width="0.75"/>
+    <text x="16" y="51" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10" fill="#E6EDF3">PK (FK_FallNr, BerichtNr) · ON DELETE CASCADE</text>
+    <text x="16" y="67" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" fill="#8B949E">ENUM Ergebnis · GeprueftAm · FK_PersNr</text>
+  </g>
+
+  <!-- Branch 2: Probefahrt -> Trigger -->
+  <g transform="translate(748, 196)">
+    <rect width="168" height="80" fill="#0D1117" stroke="#30363D" stroke-width="1"/>
+    <text x="12" y="24" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#E6EDF3">Probefahrt</text>
+    <line x1="12" y1="34" x2="156" y2="34" stroke="#30363D" stroke-width="0.75"/>
+    <text x="12" y="51" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10" fill="#E6EDF3">PK FahrtNr</text>
+    <text x="12" y="67" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" fill="#8B949E">chk_km · chk_zeit</text>
+  </g>
+
+  <line x1="916" y1="236" x2="942" y2="236" stroke="#8B949E" stroke-width="1.1" marker-end="url(#arr-dark)"/>
+
+  <g transform="translate(946, 196)">
+    <rect width="198" height="80" fill="#161B22" stroke="#C4B494" stroke-width="1"/>
+    <rect x="0" y="0" width="3" height="80" fill="#C4B494"/>
+    <text x="14" y="21" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#C4B494">TRIGGER</text>
+    <text x="14" y="42" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11" font-weight="700" fill="#E6EDF3">trg_probefahrt_kilometer</text>
+    <text x="14" y="63" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8B949E">Tacho automatisch nachführen</text>
+  </g>
+
+  <!-- Branch 3: Kaufvertrag -> View -->
+  <g transform="translate(748, 302)">
+    <rect width="168" height="84" fill="#0D1117" stroke="#30363D" stroke-width="1"/>
+    <text x="12" y="24" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#E6EDF3">Kaufvertrag</text>
+    <line x1="12" y1="34" x2="156" y2="34" stroke="#30363D" stroke-width="0.75"/>
+    <text x="12" y="51" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10" font-weight="600" fill="#E6EDF3">1:1 UNIQUE FK_FallNr</text>
+    <text x="12" y="69" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" fill="#8B949E">ON DELETE RESTRICT</text>
+  </g>
+
+  <line x1="916" y1="344" x2="942" y2="344" stroke="#8B949E" stroke-width="1.1" marker-end="url(#arr-dark)"/>
+
+  <g transform="translate(946, 302)">
+    <rect width="198" height="84" fill="#161B22" stroke="#7FA6CC" stroke-width="1"/>
+    <rect x="0" y="0" width="3" height="84" fill="#7FA6CC"/>
+    <text x="14" y="21" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#7FA6CC">VIEW (DATENSCHUTZ)</text>
+    <text x="14" y="41" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11" font-weight="700" fill="#E6EDF3">v_Verkaufskatalog</text>
+    <text x="14" y="59" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#E6EDF3">Status dynamisch abgeleitet</text>
+    <text x="14" y="75" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" fill="#8B949E">EinkaufspreisCHF verborgen</text>
+  </g>
+
+  <!-- Bottom bookrule & caption -->
+  <line x1="0" y1="402" x2="1160" y2="402" stroke="#30363D" stroke-width="0.75"/>
+  <text x="16" y="420" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8B949E">Grundlage: sql/Autohaus_Schema.sql · 11 Relationen (3NF) · 15 Fremdschlüssel · 9 benannte CHECK-Constraints</text>
+
+  <!-- Quiet inline legend on bottom right -->
+  <g transform="translate(756, 411)" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#8B949E">
+    <line x1="0" y1="5" x2="18" y2="5" stroke="#8B949E" stroke-width="1.1" marker-end="url(#arr-dark)"/>
+    <text x="24" y="8.5">FK-Referenz</text>
+    <line x1="100" y1="5" x2="118" y2="5" stroke="#C4B494" stroke-width="1.35" stroke-dasharray="4 3" marker-end="url(#arr-br-dark)"/>
+    <text x="124" y="8.5">Trigger-Rückführung</text>
+    <rect x="242" y="-1" width="12" height="11" fill="none" stroke="#E6EDF3" stroke-width="0.9"/>
+    <rect x="244.5" y="1.5" width="7" height="6" fill="none" stroke="#30363D" stroke-width="0.8"/>
+    <text x="260" y="8.5">Schwache Entität</text>
+  </g>
+</svg>

@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+title: "Autohaus-Datenbank — Relationale MySQL-8.0-Datenbank (FHNW HS26, Gruppe 9)"
+message: "Falls Sie dieses Studierendenprojekt oder das Datenbankschema referenzieren möchten, verwenden Sie bitte folgende Zitierangaben."
+type: software
+authors:
+  - family-names: Atanasov
+    given-names: Mihael
+    affiliation: "Fachhochschule Nordwestschweiz (FHNW), Hochschule für Wirtschaft"
+  - family-names: Krstic
+    given-names: Dimitrije
+    affiliation: "Fachhochschule Nordwestschweiz (FHNW), Hochschule für Wirtschaft"
+  - family-names: Supendran
+    given-names: Asithan
+    affiliation: "Fachhochschule Nordwestschweiz (FHNW), Hochschule für Wirtschaft"
+  - family-names: Vaz
+    given-names: Guilherme
+    affiliation: "Fachhochschule Nordwestschweiz (FHNW), Hochschule für Wirtschaft"
+repository-code: "https://github.com/guixvaz/SQL-DB-Autohaendler-"
+date-released: "2026-12-16"
+license: MIT
+keywords:
+  - mysql
+  - sql
+  - relational-database
+  - er-model
+  - 3nf
+  - fhnw
+  - studierendenprojekt
