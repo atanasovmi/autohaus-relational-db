@@ -6,11 +6,17 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-autohaus}
       MYSQL_DATABASE: Autohaus
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
     ports:
       - "${MYSQL_PORT:-3306}:3306"
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
+    configs:
+      - source: mysql_client_utf8mb4
+        target: /etc/mysql/conf.d/client-utf8mb4.cnf
+        mode: 0444
     volumes:
       - mysql_data:/var/lib/mysql
       - ./sql/Autohaus_Schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
@@ -21,6 +27,12 @@ services:
       timeout: 5s
       retries: 15
       start_period: 20s
+
+configs:
+  mysql_client_utf8mb4:
+    content: |
+      [mysql]
+      default-character-set=utf8mb4
 
 volumes:
   mysql_data:

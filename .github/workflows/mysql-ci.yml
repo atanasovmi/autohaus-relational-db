@@ -86,7 +86,59 @@ jobs:
 
       - name: Start pre-initialized MySQL 8.0 container
         run: |
+          docker compose version
+          docker compose config --quiet
           docker compose up -d --wait
+          restarts="$(docker inspect -f '{{.RestartCount}}' autohaus-mysql)"
+          restarts="${restarts//$'\r'/}"
+          echo "Container restart count: $restarts"
+          if [ "$restarts" != "0" ]; then
+            echo "Container restarted during initialization." >&2
+            exit 1
+          fi
+
+      - name: Verify UTF-8 client config, locale, and init logs
+        env:
+          MYSQL_PASSWORD: autohaus
+        run: |
+          docker exec autohaus-mysql ls -la /etc/mysql/conf.d/client-utf8mb4.cnf
+          if ! locale_err="$(docker exec autohaus-mysql sh -c 'if command -v locale >/dev/null 2>&1; then locale >/dev/null; fi' 2>&1)"; then
+            echo "Locale check command failed inside container: $locale_err" >&2
+            exit 1
+          fi
+          if [ -n "$locale_err" ]; then
+            echo "Unexpected locale warning inside container: $locale_err" >&2
+            exit 1
+          fi
+          init_logs="$(docker compose logs --no-color mysql 2>&1)"
+          if grep -qiE 'World-writable config file|cannot change locale|setlocale:' <<< "$init_logs"; then
+            echo "Unexpected charset/config/locale warning in MySQL logs:" >&2
+            printf '%s\n' "$init_logs" >&2
+            exit 1
+          fi
+          for mode in default posix; do
+            if [ "$mode" = "posix" ]; then
+              if ! charsets="$(docker exec -e MYSQL_PWD="$MYSQL_PASSWORD" -e LANG=C -e LC_ALL=C autohaus-mysql \
+                mysql -h 127.0.0.1 -P 3306 -u root -N -B Autohaus \
+                -e "SELECT CONCAT_WS(',', @@character_set_client, @@character_set_connection, @@character_set_results);" 2>&1)"; then
+                echo "MySQL charset query failed ($mode locale): $charsets" >&2
+                exit 1
+              fi
+            else
+              if ! charsets="$(docker exec -e MYSQL_PWD="$MYSQL_PASSWORD" autohaus-mysql \
+                mysql -h 127.0.0.1 -P 3306 -u root -N -B Autohaus \
+                -e "SELECT CONCAT_WS(',', @@character_set_client, @@character_set_connection, @@character_set_results);" 2>&1)"; then
+                echo "MySQL charset query failed ($mode locale): $charsets" >&2
+                exit 1
+              fi
+            fi
+            charsets="${charsets//$'\r'/}"
+            echo "Client charsets ($mode locale, no --default-character-set flag): $charsets"
+            if [ "$charsets" != "utf8mb4,utf8mb4,utf8mb4" ]; then
+              echo "Expected utf8mb4,utf8mb4,utf8mb4 in $mode locale mode, got: $charsets" >&2
+              exit 1
+            fi
+          done
 
       - name: Run integrity & constraint tests via Docker container
         env:
@@ -94,6 +146,14 @@ jobs:
           MYSQL_PASSWORD: autohaus
         run: |
           bash tests/test_integrity.sh
+
+      - name: Dump MySQL container logs on failure
+        if: failure()
+        run: |
+          docker compose ps -a || true
+          docker inspect -f 'Status={{.State.Status}} RestartCount={{.RestartCount}} ExitCode={{.State.ExitCode}}' autohaus-mysql || true
+          docker exec autohaus-mysql ls -la /etc/mysql/conf.d/ || true
+          docker compose logs --no-color mysql || true
 
       - name: Tear down Docker Compose stack
         if: always()
