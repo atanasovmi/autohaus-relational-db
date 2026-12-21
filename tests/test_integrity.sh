@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Autohaus Datenbank - Automatisierte Konsistenz- & Constraint-Tests (MySQL 8.0)
-# Verifiziert:
-#   1. Trigger trg_probefahrt_kilometer (Kilometerstand-Nachfuehrung)
-#   2. View v_Verkaufskatalog (Status-Verteilung & Ausblendung EinkaufspreisCHF)
-#   3. Alle 8 Auswertungsabfragen aus sql/Autohaus_Abfragen.sql (Zeilenanzahl)
-#   4. Alle 10 Negativ-Tests gemaess Anhang C / Tabelle 5 (exakte MySQL Error-Codes)
+# Autohaus Relational Database — Automated Integrity & Constraint Tests (MySQL 8.0)
+# Verifies:
+#   1. Schema inventory (11 tables, 15 FKs, 9 CHECKs, 1 UNIQUE, 4 indexes, 1 trigger, 1 view)
+#   2. Trigger trg_probefahrt_kilometer (automatic odometer update)
+#   3. View v_Verkaufskatalog (derived availability status & hidden EinkaufspreisCHF)
+#   4. All 8 SQL queries in sql/Autohaus_Abfragen.sql (expected row counts)
+#   5. All 10 negative constraint tests from Appendix C / Table 5 (exact MySQL error codes)
 #
-# Konfiguration via Umgebungsvariablen (CI-Defaults):
+# Configuration via environment variables (CI defaults):
 #   MYSQL_HOST=127.0.0.1 MYSQL_PORT=3306 MYSQL_USER=root
 #   MYSQL_PASSWORD=root  MYSQL_DATABASE=Autohaus
 # ==============================================================================
@@ -95,11 +96,49 @@ assert_mysql_error() {
     fi
 }
 
-printf '=== Autohaus Konsistenz- & Abfragetests (%s:%s/%s) ===\n' \
+printf '=== Autohaus Integrity & Constraint Tests (%s:%s/%s) ===\n' \
     "$MYSQL_HOST" "$MYSQL_PORT" "$MYSQL_DATABASE"
 
 # ------------------------------------------------------------------------------
-# 1. Positivtests: Trigger, View und Auswertungsabfragen
+# 1. Schema inventory checks
+# ------------------------------------------------------------------------------
+assert_equals \
+    "Schema contains 11 base tables" \
+    "11" \
+    "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE';"
+
+assert_equals \
+    "Schema contains 15 foreign keys" \
+    "15" \
+    "SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND CONSTRAINT_TYPE = 'FOREIGN KEY';"
+
+assert_equals \
+    "Schema contains 9 CHECK constraints" \
+    "9" \
+    "SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND CONSTRAINT_TYPE = 'CHECK';"
+
+assert_equals \
+    "Schema contains 1 UNIQUE constraint" \
+    "1" \
+    "SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND CONSTRAINT_TYPE = 'UNIQUE';"
+
+assert_equals \
+    "Schema contains all 4 secondary indexes" \
+    "4" \
+    "SELECT COUNT(DISTINCT INDEX_NAME) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND INDEX_NAME IN ('idx_fahrzeugmodell_marke', 'idx_bestandsfall_eingang', 'idx_kaufvertrag_datum', 'idx_kampagne_zeitraum');"
+
+assert_equals \
+    "Schema contains 1 trigger" \
+    "1" \
+    "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE();"
+
+assert_equals \
+    "Schema contains 1 view" \
+    "1" \
+    "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'VIEW';"
+
+# ------------------------------------------------------------------------------
+# 2. Positive tests: trigger, view, and SQL queries
 # ------------------------------------------------------------------------------
 assert_equals \
     "Trigger trg_probefahrt_kilometer updated WVWZZZCDZMW123456 to 45247" \
@@ -157,7 +196,7 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# 2. Negativtests (Anhang C / Tabelle 5) - keine Datenmutation bei Ablehnung
+# 3. Negative tests (Appendix C / Table 5) — no data mutation on rejection
 # ------------------------------------------------------------------------------
 assert_mysql_error \
     "Test 1a: chk_herkunft_xor rejects both Lieferant and Kunde set" \
@@ -172,37 +211,42 @@ assert_mysql_error \
 assert_mysql_error \
     "Test 2: chk_fahrzeug_fin rejects 16-character FIN" \
     "3819" \
-    "INSERT INTO Fahrzeug (FIN, Baujahr, Kilometerstand, Treibstoffart, LeistungKW, Getriebeart, FK_ModellNr) VALUES ('WVWZZZCDZMW12345', 2022, 10000, 'Benzin', 110, 'Manuell', 1);"
+    "INSERT INTO Fahrzeug (FIN, Baujahr, Kilometerstand, Treibstoffart, LeistungKW, Getriebeart, FK_ModellNr) VALUES ('WVWZZZCDZMW12345', 2021, 1000, 'Benzin', 100, 'Manuell', 1);"
 
 assert_mysql_error \
-    "Test 3: chk_einkaufspreis rejects negative EinkaufspreisCHF (-1)" \
+    "Test 3: uq_kaufvertrag_fall rejects duplicate Kaufvertrag for FallNr 1" \
+    "1062" \
+    "INSERT INTO Kaufvertrag (AbgeschlossenAm, FahrzeugpreisCHF, Zahlungsart, FK_FallNr, FK_KundenNr, FK_PersNr) VALUES ('2026-02-01 10:00:00', 21000.00, 'Barzahlung', 1, 7, 1);"
+
+assert_mysql_error \
+    "Test 4: chk_einkaufspreis rejects negative EinkaufspreisCHF (-1)" \
     "3819" \
     "INSERT INTO Bestandsfall (EingegangenAm, EinkaufspreisCHF, AngebotspreisCHF, FK_FIN, FK_LieferantenNr, FK_KundenNr) VALUES ('2026-10-01 10:00:00', -1.00, 12000.00, 'WVWZZZCDZMW123456', 1, NULL);"
 
 assert_mysql_error \
-    "Test 4: chk_km rejects KmEnde < KmStart" \
+    "Test 5: chk_km rejects KmEnde < KmStart" \
     "3819" \
-    "INSERT INTO Probefahrt (StartAm, EndeAm, KmStart, KmEnde, FK_FallNr, FK_KundenNr, FK_PersNr) VALUES ('2026-10-01 10:00:00', '2026-10-01 10:30:00', 50000, 49999, 1, 1, 1);"
+    "INSERT INTO Probefahrt (StartAm, EndeAm, KmStart, KmEnde, FK_FallNr, FK_KundenNr, FK_PersNr) VALUES ('2026-10-01 10:00:00', '2026-10-01 11:00:00', 97000, 96990, 7, 7, 1);"
 
 assert_mysql_error \
-    "Test 5: chk_zeit rejects EndeAm <= StartAm" \
+    "Test 6a: chk_zeit rejects EndeAm < StartAm" \
     "3819" \
-    "INSERT INTO Probefahrt (StartAm, EndeAm, KmStart, KmEnde, FK_FallNr, FK_KundenNr, FK_PersNr) VALUES ('2026-10-01 10:30:00', '2026-10-01 10:00:00', 45247, 45260, 1, 1, 1);"
+    "INSERT INTO Probefahrt (StartAm, EndeAm, KmStart, KmEnde, FK_FallNr, FK_KundenNr, FK_PersNr) VALUES ('2026-10-01 10:00:00', '2026-10-01 09:00:00', 97000, 97010, 7, 7, 1);"
 
 assert_mysql_error \
-    "Test 6: chk_kampagne_datum rejects Enddatum < Startdatum" \
+    "Test 6b: chk_zeit rejects EndeAm = StartAm (boundary)" \
     "3819" \
-    "INSERT INTO Kampagne (Bezeichnung, BudgetCHF, Startdatum, Enddatum, FK_PersNr) VALUES ('Ungueltige Testkampagne', 5000.00, '2026-10-31', '2026-10-01', 1);"
+    "INSERT INTO Probefahrt (StartAm, EndeAm, KmStart, KmEnde, FK_FallNr, FK_KundenNr, FK_PersNr) VALUES ('2026-10-01 10:00:00', '2026-10-01 10:00:00', 97000, 97010, 7, 7, 1);"
 
 assert_mysql_error \
-    "Test 7: uq_kaufvertrag_fall rejects duplicate Kaufvertrag for FallNr 1" \
-    "1062" \
-    "INSERT INTO Kaufvertrag (AbgeschlossenAm, FahrzeugpreisCHF, Zahlungsart, FK_FallNr, FK_KundenNr, FK_PersNr) VALUES ('2026-10-01 11:00:00', 21500.00, 'Barzahlung', 1, 2, 1);"
+    "Test 7: chk_kampagne_datum rejects Enddatum < Startdatum" \
+    "3819" \
+    "INSERT INTO Kampagne (Bezeichnung, BudgetCHF, Startdatum, Enddatum, FK_PersNr) VALUES ('Invalid Test Campaign', 100.00, '2026-05-01', '2026-04-01', 1);"
 
 assert_mysql_error \
-    "Test 8: Foreign key rejects unknown KundenNr 99" \
+    "Test 8: Foreign key FK_KundenNr rejects unknown KundenNr 99 on Kaufvertrag" \
     "1452" \
-    "INSERT INTO Probefahrt (StartAm, EndeAm, KmStart, KmEnde, FK_FallNr, FK_KundenNr, FK_PersNr) VALUES ('2026-10-01 12:00:00', '2026-10-01 12:30:00', 45247, 45260, 1, 99, 1);"
+    "INSERT INTO Kaufvertrag (AbgeschlossenAm, FahrzeugpreisCHF, Zahlungsart, FK_FallNr, FK_KundenNr, FK_PersNr) VALUES ('2026-10-01 10:00:00', 12000.00, 'Barzahlung', 7, 99, 1);"
 
 assert_mysql_error \
     "Test 9: ON DELETE RESTRICT blocks deleting referenced Kunde 3" \
@@ -212,7 +256,7 @@ assert_mysql_error \
 assert_mysql_error \
     "Test 10: Invalid ENUM value 'gut' rejected in Zustandsbericht" \
     "1265" \
-    "INSERT INTO Zustandsbericht (FK_FallNr, BerichtNr, GeprueftAm, Ergebnis, Befund, FK_PersNr) VALUES (1, 99, '2026-10-01 13:00:00', 'gut', 'Test mit ungueltigem ENUM', 3);"
+    "INSERT INTO Zustandsbericht (FK_FallNr, BerichtNr, GeprueftAm, Ergebnis, Befund, FK_PersNr) VALUES (8, 2, '2026-09-20 10:00:00', 'gut', 'Invalid ENUM test', 1);"
 
-printf '=== Ergebnis: %d bestanden, %d fehlgeschlagen ===\n' "$PASS_COUNT" "$FAIL_COUNT"
+printf '=== Result: %d passed, %d failed ===\n' "$PASS_COUNT" "$FAIL_COUNT"
 [ "$FAIL_COUNT" -eq 0 ]
