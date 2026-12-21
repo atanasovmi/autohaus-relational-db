@@ -34,7 +34,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Ensure mysql client is installed and wait for MySQL 8.0
         run: |
@@ -75,3 +75,27 @@ jobs:
       - name: Run integrity & constraint tests (tests/test_integrity.sh)
         run: |
           bash tests/test_integrity.sh
+
+  docker-compose-verify:
+    name: Docker Compose Quick Start & Integrity Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Start pre-initialized MySQL 8.0 container
+        run: |
+          docker compose up -d --wait
+
+      - name: Run integrity & constraint tests via Docker container
+        env:
+          MYSQL_CONTAINER: autohaus-mysql
+          MYSQL_PASSWORD: autohaus
+        run: |
+          bash tests/test_integrity.sh
+
+      - name: Tear down Docker Compose stack
+        if: always()
+        run: |
+          docker compose down -v

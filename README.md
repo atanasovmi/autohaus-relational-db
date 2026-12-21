@@ -10,7 +10,7 @@
 
 | | |
 | :--- | :--- |
-| **Report** | [`Projektdokumentation_AutohausDB_Gruppe9.pdf`](dokumentation/Projektdokumentation_AutohausDB_Gruppe9.pdf) *(German, 40 numbered pages / 44 pages total)* |
+| **Report** | [`Projektdokumentation_AutohausDB_Gruppe9.pdf`](dokumentation/Projektdokumentation_AutohausDB_Gruppe9.pdf) *(German, 40 pp. + front matter)* |
 | **Course** | Database Technologies (`Datenbanktechnologien`), HS26 · FHNW School of Business, Olten |
 | **Authors (Group 9)** | Mihael Atanasov, Dimitrije Krstic, Asithan Supendran, Guilherme Vaz |
 | **Lecturer** | Dr. Marc Schaaf |
@@ -38,16 +38,18 @@ This repository contains the MySQL 8.0 database implementation, editable draw.io
 
 ## Database Design Highlights
 
-- **Vehicle vs. Inventory Case (`Fahrzeug` / `Bestandsfall`)**: Physical vehicle master data (`FIN`, ISO 3779 `CHAR(17)`) is separated from individual inventory cycles (`Bestandsfall`), enabling trade-ins and repeat dealership passes without key conflicts.
-- **Exclusive Arc / XOR Origin (`chk_herkunft_xor`)**: A `CHECK` constraint `(FK_LieferantenNr IS NULL) <> (FK_KundenNr IS NULL)` enforces that every `Bestandsfall` comes from either a supplier (`Lieferant`) or a trade-in customer (`Kunde`), never both or neither.
-- **Weak Entity (`Zustandsbericht`)**: Inspection reports are existence-dependent on `Bestandsfall`, keyed by the composite primary key `(FK_FallNr, BerichtNr)` with `ON DELETE CASCADE`.
-- **Referential Integrity & Cardinality**: All 15 foreign keys specify explicit `ON DELETE` / `ON UPDATE` policies—`RESTRICT` safeguards master data and commercial records (`Kaufvertrag`, `Probefahrt`), `CASCADE` applies only to the `Bewirbt` M:N junction table and `Zustandsbericht`, `ON UPDATE CASCADE` on `Bestandsfall.FK_FIN` permits VIN typo corrections, and `UNIQUE (FK_FallNr)` enforces a `1 : 0..1` contract cardinality.
-- **Domain & Temporal Validation**: 9 named `CHECK` constraints enforce 17-character VINs, non-negative `DECIMAL(10,2)` amounts, monotonic odometer readings (`KmEnde >= KmStart`), and valid date/time intervals (`EndeAm > StartAm`, `Enddatum >= Startdatum`).
-- **Indexes, Trigger & View**: 4 secondary indexes support frequent search and date-range predicates; `AFTER INSERT` trigger `trg_probefahrt_kilometer` automatically advances `Fahrzeug.Kilometerstand` after test drives; view `v_Verkaufskatalog` computes vehicle availability dynamically via `LEFT JOIN Kaufvertrag` while hiding internal `EinkaufspreisCHF` for role-based sales access.
+- **Vehicle vs. Inventory Case (`Fahrzeug` / `Bestandsfall`)**: Separates physical vehicle master data (`FIN`, ISO 3779 `CHAR(17)`) from individual inventory cycles, allowing trade-ins and repeat passes without key conflicts.
+- **Exclusive-Arc Origin (`chk_herkunft_xor`)**: Enforces `(FK_LieferantenNr IS NULL) <> (FK_KundenNr IS NULL)` so every `Bestandsfall` originates from either a supplier (`Lieferant`) or a trade-in customer (`Kunde`), never both or neither.
+- **Weak Entity (`Zustandsbericht`)**: Models existence-dependent inspection reports using composite primary key `(FK_FallNr, BerichtNr)` with `ON DELETE CASCADE`.
+- **Normalization (3NF)**: All 11 relations satisfy 1NF–3NF, with one documented pragmatic exception: `PLZ` and `Ort` remain inline in `Lieferant` and `Kunde` to handle international addresses without a separate lookup table.
+- **Referential Integrity & Cardinality**: All 15 foreign keys define explicit policies—`RESTRICT` safeguards master data and commercial records, `CASCADE` applies only to `Bewirbt` (M:N) and `Zustandsbericht`, `ON UPDATE CASCADE` on `Bestandsfall.FK_FIN` permits VIN typo fixes, and `UNIQUE (FK_FallNr)` enforces `1 : 0..1` contracts.
+- **Domain & Temporal Constraints**: 9 named `CHECK` constraints enforce 17-character VINs, non-negative `DECIMAL(10,2)` amounts, monotonic odometer readings (`KmEnde >= KmStart`), and valid intervals (`EndeAm > StartAm`, `Enddatum >= Startdatum`).
+- **Trigger (`trg_probefahrt_kilometer`)**: Advances `Fahrzeug.Kilometerstand` automatically after `INSERT` on `Probefahrt` whenever `NEW.KmEnde` exceeds the stored reading.
+- **View (`v_Verkaufskatalog`) & Indexes**: Derives availability dynamically (`verkauft` / `verfügbar`) via `LEFT JOIN Kaufvertrag`, hides internal `EinkaufspreisCHF` for role-based sales access, and pairs with 4 secondary indexes on common filter predicates.
 
 ## SQL Queries & Integrity Tests
 
-[`sql/Autohaus_Abfragen.sql`](sql/Autohaus_Abfragen.sql) provides 8 relational SQL queries over the sample dataset, and [`tests/test_integrity.sh`](tests/test_integrity.sh) verifies schema metadata, the trigger, the view, all 8 queries, and all 10 negative constraint tests from Appendix C / Table 5 on every push via [MySQL 8.0 CI](.github/workflows/mysql-ci.yml).
+[`sql/Autohaus_Abfragen.sql`](sql/Autohaus_Abfragen.sql) provides 8 relational SQL queries over the sample dataset, and [`tests/test_integrity.sh`](tests/test_integrity.sh) verifies schema metadata, the trigger, the view, all 8 queries, all 9 `CHECK` constraints, and every negative test case from Appendix C / Table 5 on every push via [MySQL 8.0 CI](.github/workflows/mysql-ci.yml).
 
 <details>
 <summary>SQL Query Overview (<code>sql/Autohaus_Abfragen.sql</code>)</summary>
@@ -61,7 +63,7 @@ This repository contains the MySQL 8.0 database implementation, editable draw.io
 | **Q5** | Average days on lot by vehicle class | Multi-table `JOIN`, `DATEDIFF`, `ROUND`, `AVG` |
 | **Q6** | Supplier intake vs. completed sales | `JOIN` + `LEFT JOIN`, `COUNT`, `SUM` |
 | **Q7** | Customers spending above contract average | `JOIN`, `GROUP BY`, `HAVING` with scalar subquery (`AVG`) |
-| **Q8** | Campaign sales within active date windows | Chained `LEFT JOIN`s, `DATE(...) BETWEEN`, `COALESCE` |
+| **Q8** | Campaign sales within active date windows | Chained `LEFT JOIN`s with `DATE(...) BETWEEN` in `ON`, `COALESCE` |
 
 </details>
 
@@ -77,11 +79,13 @@ This repository contains the MySQL 8.0 database implementation, editable draw.io
 | **5** | `chk_km` (`KmEnde < KmStart`) | Rejected — Error `3819` |
 | **6a / 6b** | `chk_zeit` (`EndeAm < StartAm` and `EndeAm = StartAm`) | Rejected — Error `3819` |
 | **7** | `chk_kampagne_datum` (`Enddatum < Startdatum`) | Rejected — Error `3819` |
-| **8** | Foreign key `FK_KundenNr` (nonexistent `KundenNr 99`) | Rejected — Error `1452` |
+| **8** | Foreign key `Kaufvertrag.FK_KundenNr` (nonexistent `KundenNr 99`) | Rejected — Error `1452` |
 | **9** | `ON DELETE RESTRICT` (deleting referenced `Kunde 3`) | Rejected — Error `1451` |
 | **10** | `ENUM` domain on `Zustandsbericht.Ergebnis` (`'gut'`) | Rejected — Error `1265` |
 | **Trigger** | `trg_probefahrt_kilometer` after test drives | `Kilometerstand` updated `45200 → 45247` |
 | **View** | `v_Verkaufskatalog` derived status & column projection | `5` sold / `3` available; `EinkaufspreisCHF` excluded |
+
+*In addition, `tests/test_integrity.sh` verifies schema inventory via `information_schema`, exact constraint names in MySQL errors, and negative-value rejection on the remaining three monetary `CHECK` constraints (`chk_kampagne_budget`, `chk_angebotspreis`, `chk_fahrzeugpreis`).*
 
 </details>
 
@@ -90,15 +94,15 @@ This repository contains the MySQL 8.0 database implementation, editable draw.io
 Run directly against a local MySQL 8.0 server:
 
 ```bash
-mysql -u root -p < sql/Autohaus_Schema.sql
-mysql -u root -p < sql/Autohaus_Testdaten.sql
-mysql -u root -p < sql/Autohaus_Abfragen.sql
+mysql --default-character-set=utf8mb4 -u root -p < sql/Autohaus_Schema.sql
+mysql --default-character-set=utf8mb4 -u root -p < sql/Autohaus_Testdaten.sql
+mysql --default-character-set=utf8mb4 -u root -p < sql/Autohaus_Abfragen.sql
 ```
 
-Or launch a pre-initialized MySQL 8.0 container with Docker Compose and run the integrity test suite:
+Or launch a pre-initialized MySQL 8.0 container with Docker Compose and run the integrity test suite (falls back to `docker exec` automatically if no local `mysql` client is installed):
 
 ```bash
-docker compose up -d
+docker compose up -d --wait
 MYSQL_PASSWORD=autohaus bash tests/test_integrity.sh
 ```
 

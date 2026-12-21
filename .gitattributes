@@ -1,4 +1,7 @@
 # Normalize line endings across platforms
+.gitattributes text eol=lf
+.gitignore text eol=lf
+LICENSE text eol=lf
 *.sql text eol=lf
 *.sh text eol=lf
 *.yml text eol=lf
@@ -7,4 +10,5 @@
 *.md text eol=lf
 
 # Keep repository language statistics focused on SQL
+*.sql linguist-detectable=true linguist-language=SQL
 tests/** linguist-vendored
